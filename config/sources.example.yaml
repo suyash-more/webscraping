@@ -1,0 +1,30 @@
+# Example config for news scraper ETL (see spec/SPEC.md)
+
+defaults:
+  use_playwright: false
+  request_delay_seconds: 1.0
+  max_listing_pages: 50
+  news_path_keywords:
+    - news
+    - media
+    - blog
+    - articles
+    - updates
+    - daily-updates
+    - whats-new
+    - press
+    - releases
+
+sources:
+  - name: stockedge
+    root_urls:
+      - https://stockedge.com
+      - https://web.stockedge.com
+    use_playwright: true
+    news_path_keywords:
+      - news
+      - media
+      - blog
+      - daily-updates
+      - whats-new
+    max_listing_pages: 23

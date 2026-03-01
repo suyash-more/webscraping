@@ -1,0 +1,2 @@
+{"title": "Test Article One", "url": "https://example.com/article/1", "published_at": "2025-03-01T12:00:00Z", "author": "Author A", "body": "This is the body of the first test article.", "image": "https://example.com/img1.jpg", "source": "verify", "origin": "https://example.com"}
+{"title": "Test Article Two", "url": "https://example.com/article/2", "published_at": null, "author": null, "body": "Second article body.", "image": null, "source": "verify", "origin": "https://example.com"}

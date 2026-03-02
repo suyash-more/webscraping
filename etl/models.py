@@ -55,11 +55,24 @@ class ListingResult:
 
 
 @dataclass
+class SiteProfile:
+    """Site profile from probing (Phase 0)."""
+    origin: str
+    is_spa: bool = False
+    rss_urls: list[str] = field(default_factory=list)
+    sitemap_urls: list[str] = field(default_factory=list)
+    page_urls: list[str] = field(default_factory=list)
+    related_origins: list[str] = field(default_factory=list)
+    embedded_json_keys: list[str] = field(default_factory=list)
+    reachable: bool = True
+    errors: list[str] = field(default_factory=list)
+
+
+@dataclass
 class SourceConfig:
     """Per-source config (from YAML)."""
     name: str
     root_urls: list[str]
-    use_playwright: bool = False
     news_path_keywords: list[str] = field(default_factory=list)
     max_listing_pages: int = 50
     request_delay_seconds: float = 1.0

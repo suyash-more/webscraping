@@ -1,12 +1,14 @@
 """
-Phase 3a: Fetch — get HTML for a URL via requests or Playwright.
-Output: FetchedPage (url, html, status_code, origin).
+HTTP fetching with retry logic, session reuse, and proper headers.
+No browser automation - pure requests-based fetching.
 """
 
 import time
 from urllib.parse import urlparse
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from etl.models import FetchedPage
 
@@ -16,37 +18,50 @@ def _origin(url: str) -> str:
     return f"{p.scheme}://{p.netloc}"
 
 
+def create_session() -> requests.Session:
+    """Create a requests session with proper headers and retry logic."""
+    session = requests.Session()
+    
+    # Set proper headers to avoid being blocked
+    session.headers.update({
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+        'Accept-Encoding': 'gzip, deflate',
+        'Connection': 'keep-alive',
+        'Upgrade-Insecure-Requests': '1',
+    })
+    
+    # Configure retry strategy
+    retry_strategy = Retry(
+        total=3,
+        backoff_factor=1,
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["HEAD", "GET", "OPTIONS"]
+    )
+    
+    adapter = HTTPAdapter(max_retries=retry_strategy)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    
+    return session
+
+
 def fetch(
     url: str,
-    use_playwright: bool,
     origin: str,
     session: requests.Session | None = None,
     delay_seconds: float = 0,
 ) -> FetchedPage:
     """
-    Fetch URL and return FetchedPage.
-    If use_playwright is True, use Playwright to render JS; else plain HTTP.
+    Fetch URL and return FetchedPage using requests with retry logic.
     """
     if delay_seconds > 0:
         time.sleep(delay_seconds)
 
-    if use_playwright:
-        result = _fetch_playwright(url, origin)
-        # If Playwright fails (no HTML), fall back to requests so pipeline can still run
-        if not result.html and not result.status_code:
-            result = _fetch_requests(url, origin, session)
-        return result
-    return _fetch_requests(url, origin, session)
-
-
-def _fetch_requests(
-    url: str,
-    origin: str,
-    session: requests.Session | None,
-) -> FetchedPage:
     if session is None:
-        session = requests.Session()
-        session.headers["User-Agent"] = "NewsScraperETL/1.0"
+        session = create_session()
+    
     try:
         resp = session.get(url, timeout=30)
         return FetchedPage(
@@ -64,34 +79,17 @@ def _fetch_requests(
         )
 
 
-def _fetch_playwright(url: str, origin: str) -> FetchedPage:
+def fetch_rss(url: str, session: requests.Session | None = None) -> str:
+    """
+    Fetch RSS/XML content for feedparser.
+    Returns raw XML text or empty string on failure.
+    """
+    if session is None:
+        session = create_session()
+    
     try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return FetchedPage(url=url, html="", status_code=0, origin=origin)
-
-    try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            page = browser.new_page()
-            page.goto(url, wait_until="domcontentloaded", timeout=45000)
-            # Allow JS to render: wait for network to settle or for content
-            try:
-                page.wait_for_load_state("networkidle", timeout=15000)
-            except Exception:
-                pass
-            # Wait for at least one link (common on listing pages) or fixed delay for SPAs
-            try:
-                page.wait_for_selector("a[href]", timeout=10000)
-            except Exception:
-                time.sleep(3)
-            html = page.content()
-            browser.close()
-            return FetchedPage(
-                url=url,
-                html=html,
-                status_code=200,
-                origin=origin,
-            )
+        resp = session.get(url, timeout=30)
+        resp.raise_for_status()
+        return resp.text
     except Exception:
-        return FetchedPage(url=url, html="", status_code=0, origin=origin)
+        return ""

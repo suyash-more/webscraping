@@ -22,7 +22,6 @@ def config_from_urls(urls: list[str]) -> list[SourceConfig]:
     Build source config from a list of URLs. Parameters are chosen by the code:
     - name: from first URL host (e.g. stockedge.com)
     - root_urls: normalized input URLs
-    - use_playwright: True (so dynamic sites work without user having to decide)
     - news_path_keywords: default list
     - max_listing_pages / request_delay_seconds: defaults
     """
@@ -44,7 +43,6 @@ def config_from_urls(urls: list[str]) -> list[SourceConfig]:
         SourceConfig(
             name=name,
             root_urls=normalized,
-            use_playwright=True,
             news_path_keywords=DEFAULT_KEYWORDS.copy(),
             max_listing_pages=50,
             request_delay_seconds=1.0,
@@ -63,7 +61,6 @@ def load_config(config_path: str | Path) -> list[SourceConfig]:
 
     defaults = data.get("defaults") or {}
     default_keywords = defaults.get("news_path_keywords") or DEFAULT_KEYWORDS
-    default_playwright = defaults.get("use_playwright", False)
     default_max_listing = defaults.get("max_listing_pages", 50)
     default_delay = defaults.get("request_delay_seconds", 1.0)
 
@@ -76,7 +73,6 @@ def load_config(config_path: str | Path) -> list[SourceConfig]:
         sources.append(SourceConfig(
             name=name,
             root_urls=root_urls,
-            use_playwright=raw.get("use_playwright", default_playwright),
             news_path_keywords=raw.get("news_path_keywords") or default_keywords,
             max_listing_pages=raw.get("max_listing_pages", default_max_listing),
             request_delay_seconds=raw.get("request_delay_seconds", default_delay),

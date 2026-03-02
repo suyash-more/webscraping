@@ -37,11 +37,11 @@ def dedupe_articles(articles: Iterable[Article]) -> list[Article]:
 def write_articles(
     articles: Iterable[Article],
     path: str | Path,
-    format: str = "jsonl",
+    output_format: str = "jsonl",
     dedupe: bool = True,
 ) -> int:
     """
-    Write articles to file. format: "json" (array) or "jsonl" (one JSON object per line).
+    Write articles to file. output_format: "json" (array) or "jsonl" (one JSON object per line).
     Returns count of articles written.
     """
     path = Path(path)
@@ -52,7 +52,7 @@ def write_articles(
     else:
         articles = list(articles)
 
-    if format == "json":
+    if output_format == "json":
         data = [_article_to_dict(a) for a in articles]
         with open(path, "w") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)

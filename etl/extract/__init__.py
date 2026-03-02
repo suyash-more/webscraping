@@ -1,4 +1,4 @@
-from etl.extract.discovery import discover
 from etl.extract.fetcher import fetch
+from etl.extract.prober import probe_site, probe_multiple_origins
 
-__all__ = ["discover", "fetch"]
+__all__ = ["fetch", "probe_site", "probe_multiple_origins"]
